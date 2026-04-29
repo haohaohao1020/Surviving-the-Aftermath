@@ -76,80 +76,73 @@ class Player:
         self.hotbar[1] = {'name': 'clean_water', 'count': 5}
     
     def handle_event(self, event):
-        """处理输入事件"""
-        # 鼠标事件
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if self.show_inventory or self.show_crafting or self.show_building:
-                # 在界面中点击
-                pass
-            else:
-                # 游戏中点击
-                if event.button == 1:  # 左键
-                    self.use_equipped_item()
-                elif event.button == 3:  # 右键
-                    self.use_hotbar_item()
-        
-        # 键盘按下事件
-        elif event.type == pygame.KEYDOWN:
-            pass
+        """处理输入事件 - 现在只处理特定事件，大部分事件由 main.py 处理"""
+        # 这个方法保留是为了兼容性，但主要事件处理已移到 main.py
+        # 避免重复处理事件
+        pass
     
     def update(self):
         """更新玩家状态"""
-        # 获取按键输入
-        keys = pygame.key.get_pressed()
+        # 检查是否有界面打开（背包、合成、建造）
+        has_open_ui = self.show_inventory or self.show_crafting or self.show_building
         
-        # 移动
-        self.dx = 0
-        self.dy = 0
-        speed = PLAYER_SPEED
+        if not has_open_ui:
+            # 只有在没有界面打开时才处理移动和攻击
+            # 获取按键输入
+            keys = pygame.key.get_pressed()
+            
+            # 移动
+            self.dx = 0
+            self.dy = 0
+            speed = PLAYER_SPEED
+            
+            # 冲刺（消耗体力）
+            if keys[pygame.K_LSHIFT] and self.stamina > 0:
+                speed *= 1.5
+                self.stamina -= 0.2
+            else:
+                # 恢复体力
+                if self.stamina < PLAYER_MAX_STAMINA:
+                    self.stamina += STAMINA_REGEN
+            
+            # WASD移动
+            if keys[pygame.K_w]:
+                self.dy = -speed
+            if keys[pygame.K_s]:
+                self.dy = speed
+            if keys[pygame.K_a]:
+                self.dx = -speed
+            if keys[pygame.K_d]:
+                self.dx = speed
+            
+            # 归一化对角移动
+            if self.dx != 0 and self.dy != 0:
+                self.dx *= 0.707
+                self.dy *= 0.707
+            
+            # 计算朝向（鼠标方向）
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if self.game.camera:
+                screen_x = self.x - self.game.camera.x
+                screen_y = self.y - self.game.camera.y
+                self.facing_angle = math.atan2(mouse_y - screen_y, mouse_x - screen_x)
+            
+            # 移动和碰撞检测
+            if self.dx != 0:
+                new_x = self.x + self.dx
+                if not self.check_collision(new_x, self.y):
+                    self.x = new_x
+            
+            if self.dy != 0:
+                new_y = self.y + self.dy
+                if not self.check_collision(self.x, new_y):
+                    self.y = new_y
+            
+            # 限制在地图范围内
+            self.x = max(self.width // 2, min(MAP_WIDTH - self.width // 2, self.x))
+            self.y = max(self.height // 2, min(MAP_HEIGHT - self.height // 2, self.y))
         
-        # 冲刺（消耗体力）
-        if keys[pygame.K_LSHIFT] and self.stamina > 0:
-            speed *= 1.5
-            self.stamina -= 0.2
-        else:
-            # 恢复体力
-            if self.stamina < PLAYER_MAX_STAMINA:
-                self.stamina += STAMINA_REGEN
-        
-        # WASD移动
-        if keys[pygame.K_w]:
-            self.dy = -speed
-        if keys[pygame.K_s]:
-            self.dy = speed
-        if keys[pygame.K_a]:
-            self.dx = -speed
-        if keys[pygame.K_d]:
-            self.dx = speed
-        
-        # 归一化对角移动
-        if self.dx != 0 and self.dy != 0:
-            self.dx *= 0.707
-            self.dy *= 0.707
-        
-        # 计算朝向（鼠标方向）
-        mouse_x, mouse_y = pygame.mouse.get_pos()
-        if self.game.camera:
-            screen_x = self.x - self.game.camera.x
-            screen_y = self.y - self.game.camera.y
-            self.facing_angle = math.atan2(mouse_y - screen_y, mouse_x - screen_x)
-        
-        # 移动和碰撞检测
-        if self.dx != 0:
-            new_x = self.x + self.dx
-            if not self.check_collision(new_x, self.y):
-                self.x = new_x
-        
-        if self.dy != 0:
-            new_y = self.y + self.dy
-            if not self.check_collision(self.x, new_y):
-                self.y = new_y
-        
-        # 限制在地图范围内
-        self.x = max(self.width // 2, min(MAP_WIDTH - self.width // 2, self.x))
-        self.y = max(self.height // 2, min(MAP_HEIGHT - self.height // 2, self.y))
-        
-        # 更新属性
+        # 更新属性（无论界面是否打开都更新）
         self.update_attributes()
         
         # 更新状态效果
@@ -160,7 +153,7 @@ class Player:
             self.attack_cooldown -= 1
         
         # 更新采集进度
-        if self.is_gathering:
+        if self.is_gathering and not has_open_ui:
             self.gather_progress += 1
             if self.gather_progress >= self.gather_time:
                 self.finish_gathering()
