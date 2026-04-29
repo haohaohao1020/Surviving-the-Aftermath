@@ -21,12 +21,13 @@ PLAYER_MAX_STAMINA = 100
 PLAYER_MAX_TEMPERATURE = 100
 PLAYER_MAX_INFECTION = 100
 
-# 属性衰减速度 (每帧) - 加快衰减速度
-HUNGER_DECAY = 0.05      # 饥饿每秒减少 3 (60*0.05)
-THIRST_DECAY = 0.08      # 口渴每秒减少 4.8 (60*0.08)
-STAMINA_REGEN = 0.3      # 体力恢复
-TEMPERATURE_DECAY = 0.02 # 体温变化
-INFECTION_DECAY = 0.005  # 感染下降
+# 属性衰减速度 (每帧) - 减慢衰减速度，让玩家生存更长时间
+# 每帧衰减值 (60帧 = 1秒)
+HUNGER_DECAY = 0.008     # 饥饿每秒减少约 0.48，约 3.5 分钟耗尽
+THIRST_DECAY = 0.012     # 口渴每秒减少约 0.72，约 2.3 分钟耗尽
+STAMINA_REGEN = 0.2      # 体力恢复
+TEMPERATURE_DECAY = 0.01 # 体温变化
+INFECTION_DECAY = 0.003  # 感染下降
 
 # 背包设置
 INVENTORY_SIZE = 36

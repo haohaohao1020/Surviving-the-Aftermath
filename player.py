@@ -65,15 +65,14 @@ class Player:
     
     def give_starting_items(self):
         """给玩家初始物品"""
-        # 一些基础食物和水
-        self.add_item('berry', 10)
-        self.add_item('clean_water', 5)
-        self.add_item('stone', 5)
-        self.add_item('wood', 3)
-        
-        # 初始装备到快捷栏
+        # 添加到快捷栏（直接使用快捷栏，不重复添加到背包）
         self.hotbar[0] = {'name': 'berry', 'count': 10}
         self.hotbar[1] = {'name': 'clean_water', 'count': 5}
+        
+        # 其他物品添加到背包
+        self.add_item('stone', 5)
+        self.add_item('wood', 3)
+        self.add_item('vine', 2)
     
     def handle_event(self, event):
         """处理输入事件 - 现在只处理特定事件，大部分事件由 main.py 处理"""
@@ -274,26 +273,57 @@ class Player:
             self.exhausted = False
     
     def use_equipped_item(self):
-        """使用装备的物品（攻击/采集）"""
+        """使用装备的物品（攻击/采集）- 左键点击"""
         if self.attack_cooldown > 0:
             return
         
-        # 获取当前快捷栏物品
-        current_item = self.hotbar[self.selected_hotbar_slot]
+        # 首先检查是否有怪物在攻击范围内 - 优先攻击
+        has_monster_in_range = False
         
+        # 获取攻击范围
+        current_item = self.hotbar[self.selected_hotbar_slot]
+        if current_item:
+            item_info = ITEM_TYPES.get(current_item['name'], {})
+            attack_range = item_info.get('range', 50)
+        else:
+            attack_range = 40
+        
+        # 检查是否有怪物在攻击范围内
+        for monster in self.game.monsters:
+            dx = monster.x - self.x
+            dy = monster.y - self.y
+            distance = math.sqrt(dx**2 + dy**2)
+            
+            # 检查朝向
+            monster_angle = math.atan2(dy, dx)
+            angle_diff = abs(monster_angle - self.facing_angle)
+            if angle_diff > math.pi:
+                angle_diff = 2 * math.pi - angle_diff
+            
+            if distance < attack_range and angle_diff < 1.0:  # 约57度
+                has_monster_in_range = True
+                break
+        
+        # 如果有怪物，直接攻击
+        if has_monster_in_range:
+            self.attack()
+            return
+        
+        # 如果没有怪物，检查是否是工具，尝试采集
         if current_item:
             item_name = current_item['name']
             item_type = ITEM_TYPES.get(item_name, {}).get('type', '')
             
-            if item_type == 'weapon':
-                self.attack()
-            elif item_type == 'tool':
+            if item_type == 'tool':
+                self.gather(item_name)
+            elif item_type == 'weapon':
+                # 没有怪物时，用武器也可以尝试采集（如砍伐）
                 self.gather(item_name)
             else:
-                # 尝试采集（徒手）
+                # 其他物品，尝试徒手采集
                 self.gather('fist')
         else:
-            # 徒手攻击/采集
+            # 徒手尝试采集
             self.gather('fist')
     
     def use_hotbar_item(self):
